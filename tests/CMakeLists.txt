@@ -1,0 +1,10 @@
+add_executable(test_bkplift test_bkplift.cpp)
+target_link_libraries(test_bkplift PRIVATE bkplift)
+if(BKPLIFT_REDUCTION)
+  target_compile_definitions(test_bkplift PRIVATE BKPLIFT_ENABLE_REDUCTION)
+endif()
+add_test(NAME test_bkplift COMMAND test_bkplift)
+
+add_executable(test_seed test_seed.cpp)
+target_link_libraries(test_seed PRIVATE bkplift)
+add_test(NAME test_seed COMMAND test_seed)
