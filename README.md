@@ -74,7 +74,7 @@ See `examples/example_basic.cpp`, `examples/example_separate.cpp`, and `examples
 | `bkplift_seed::kaparisSeedAndOrder()` | C++ | Kaparis & Lopes (2008) seed + order |
 | `bkplift_seed::minimalCoverFromLp()` | C++ | Alias for `kaparisSeedAndOrder` |
 
-Full reference: [docs/API.md](docs/API.md). Algorithm details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
+Full reference: [docs/API.md](docs/API.md). Algorithm details: [docs/ALGORITHM.md](docs/ALGORITHM.md). Solver integration (CPLEX, Gurobi, …): [docs/INTEGRATION_SOLVERS.md](docs/INTEGRATION_SOLVERS.md).
 
 ## Project layout
 
