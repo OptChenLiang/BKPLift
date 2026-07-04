@@ -1,12 +1,12 @@
 # BKPLift
 
-**BKPLift** is a standalone C/C++ library for **exact sequential coefficient lifting** on **0-1 knapsack** cover inequalities. It implements the lifting kernels **DP**, **DL**, **DP_R**, and **DL_R**, together with a **reduction method** that restricts subproblem updates to a reduced index range.
+**BKPLift** is a standalone C/C++ library for **exact sequential coefficient lifting** on **binary knapsack** cover inequalities. It implements the lifting kernels **DP**, **DL**, **DP_R**, and **DL_R**, together with a **reduction method** that restricts subproblem updates to a reduced index range.
 
 Repository: <http://159.226.92.34:8000/wangxintong/bkplift>
 
 ## Scope
 
-- 0-1 variables, knapsack rows \(\sum_j a_{ij} x_j \le b_i\)
+- Binary variables, knapsack rows \(\sum_j a_{ij} x_j \le b_i\)
 - Exact sequential up/down lifting with four kernel variants
 - End-to-end separation from a fractional LP solution
 - No dependency on external optimization libraries
@@ -128,8 +128,7 @@ bkplift/
 ├── tests/               # unit tests
 ├── docs/                # API, algorithm, integration
 ├── cmake/
-├── LICENSE
-└── NOTICE
+└── LICENSE
 ```
 
 ## CMake options
@@ -143,7 +142,7 @@ bkplift/
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). Algorithmic lineage is noted in [NOTICE](NOTICE).
+MIT License — see [LICENSE](LICENSE).
 
 ## Citation
 
