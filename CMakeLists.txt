@@ -1,17 +1,17 @@
 cmake_minimum_required(VERSION 3.14)
-project(bkplift VERSION 1.0.0 LANGUAGES CXX C)
+project(bkplift VERSION 1.2.0 LANGUAGES CXX C)
 
 option(BKPLIFT_BUILD_SHARED "Build shared library" OFF)
 option(BKPLIFT_BUILD_EXAMPLES "Build example programs" ON)
 option(BKPLIFT_BUILD_TESTS "Build unit tests" ON)
-option(BKPLIFT_REDUCTION "Enable capacity reduction during lifting" ON)
+option(BKPLIFT_REDUCTION "Compile reduction method support" ON)
 
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-set(BKPLIFT_SOURCES src/BKPLift.cpp src/bkplift_c.cpp)
-set(BKPLIFT_HEADERS include/BKPLift.h include/BKPLiftSeed.h include/bkplift_c.h)
+set(BKPLIFT_SOURCES src/BKPLift.cpp)
+set(BKPLIFT_HEADERS include/BKPLift.h)
 
 if(BKPLIFT_BUILD_SHARED)
   add_library(bkplift SHARED ${BKPLIFT_SOURCES})

@@ -1,30 +1,26 @@
 # BKPLift
 
-**BKPLift** is a standalone C/C++ library for **exact sequential coefficient lifting** on **0-1 knapsack** cover inequalities. It implements the capacity-reduction scheme and LP-guided minimal-cover seed construction described in *Efficient exact sequential lifting algorithm* (companion software for the paper).
+**BKPLift** is a standalone C/C++ library for **exact sequential coefficient lifting** on **0-1 knapsack** cover inequalities. It implements the lifting kernels **DP**, **DL**, **DP_R**, and **DL_R**, together with a **reduction method** that restricts subproblem updates to a reduced index range.
+
+Repository: <http://159.226.92.34:8000/wangxintong/bkplift>
 
 ## Scope
 
-| Supported | Not supported (use [DLLifting](../DLLifting) instead) |
-|-----------|------------------------------------------------------|
-| Binary variables \(x_i \in \{0,1\}\) | General upper bounds \(u_i > 1\) |
-| Knapsack \(\sum w_i x_i \le b\) | \(\ge\) knapsack rows |
-| Capacity reduction | DL/DP hybrid switching |
-| Minimal-cover seed from LP | — |
+- 0-1 variables, knapsack rows \(\sum_j a_{ij} x_j \le b_i\)
+- Exact sequential up/down lifting with four kernel variants
+- End-to-end separation from a fractional LP solution
+- No dependency on external optimization libraries
 
-## Features
+## Requirements
 
-- Exact sequential up/down lifting for 0-1 knapsack covers
-- Optional **capacity reduction** (`BKPLIFT_REDUCTION`, default ON)
-- **Kaparis & Lopes (2008) seed** + three-phase lifting order (`BKPLiftSeed.h`)
-- One-call separation: `bkplift_separate()`
-- C++ API (`bkplift_lift`) and stable **C ABI** (`bkplift_lift_cover`)
-- CMake package config for `find_package(bkplift)`
-- No external solver dependencies
+- C++11 compiler (GCC, Clang, or MSVC)
+- CMake 3.14+
 
-## Quick start
+## Build and test
 
 ```bash
-cd BKPLift
+git clone git@159.226.92.34:wangxintong/bkplift.git
+cd bkplift
 mkdir -p build && cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/.local \
          -DBKPLIFT_REDUCTION=ON \
@@ -35,77 +31,120 @@ ctest
 cmake --install .
 ```
 
-## Use in your project
+## How to call the library
 
-### CMake
+All public symbols are declared in a single header, `include/BKPLift.h`.
 
-```cmake
-find_package(bkplift CONFIG REQUIRED)
-add_executable(my_separator my_separator.cpp)
-target_link_libraries(my_separator PRIVATE bkplift::bkplift)
-```
+### 1. Lift a prescribed seed cover (C++)
 
 ```cpp
 #include <BKPLift.h>
+#include <cstdio>
+
+int main() {
+   const int n = 3;
+   double coef[] = {1.0, 1.0, 0.0};      /* seed coefficients */
+   double weight[] = {2.0, 3.0, 4.0};
+   int is_at_ub[] = {0, 0, 0};           /* 0=up-lift, 1=down-lift */
+   int seed[] = {0, 1};
+   int order[] = {2};
+   double rhs = 0.0;
+
+   BKPLift workspace;
+   int rc = bkplift_lift(&workspace, coef, weight, is_at_ub,
+            4, 0, seed, 2, order, 1, &rhs, n,
+            BKPLIFT_MODE_DL, 1);         /* DL_R */
+
+   if (rc != BKPLIFT_OK) return 1;
+   std::printf("rhs = %.4f\n", rhs);
+   return 0;
+}
 ```
 
-### Manual link
+### 2. Separate a cut from an LP solution (C++)
 
-```bash
-g++ -O2 my_app.cpp -I/path/to/BKPLift/include -L/path/to/lib -lbkplift -lm -o my_app
+```cpp
+#include <BKPLift.h>
+
+void separate(const double* weight, const double* x, int n, int capacity) {
+   double coef[/*n*/];
+   double rhs = 0.0;
+
+   if (bkplift_separate(weight, x, n, capacity, coef, &rhs,
+            BKPLIFT_MODE_DL, 1) != BKPLIFT_OK)
+      return;  /* no cover at x */
+
+   /* add inequality: sum_j coef[j]*x_j <= rhs */
+}
 ```
 
-### C API
+### 3. C interface (solver callbacks)
 
 ```c
-#include <bkplift_c.h>
+#include <BKPLift.h>
+
+int add_cut(const double* weight, const double* x, int n, int cap) {
+   double coef[/*n*/];
+   double rhs = 0.0;
+   return bkplift_separate_cut(n, weight, x, cap, coef, &rhs,
+            BKPLIFT_C_MODE_DL, 1);
+}
 ```
 
-See `examples/example_basic.cpp`, `examples/example_separate.cpp`, and `examples/example_c_api.c`.
+### 4. Link with CMake
 
-## Public API
+```cmake
+find_package(bkplift CONFIG REQUIRED)
+target_link_libraries(my_separator PRIVATE bkplift::bkplift)
+```
 
-| Entry | Language | Description |
-|-------|----------|-------------|
-| `bkplift_lift()` | C++ | Lift a prescribed seed cover |
-| `bkplift_separate()` | C++ | Seed + lift from LP point |
-| `bkplift_lift_cover()` | C | Lift wrapper |
-| `bkplift_separate_cut()` | C | Separation wrapper |
-| `bkplift_seed::kaparisSeedAndOrder()` | C++ | Kaparis & Lopes (2008) seed + order |
-| `bkplift_seed::minimalCoverFromLp()` | C++ | Alias for `kaparisSeedAndOrder` |
+### 5. Manual link
 
-Full reference: [docs/API.md](docs/API.md). Algorithm details: [docs/ALGORITHM.md](docs/ALGORITHM.md). Solver integration (CPLEX, Gurobi, …): [docs/INTEGRATION_SOLVERS.md](docs/INTEGRATION_SOLVERS.md).
+```bash
+g++ -O2 my_app.cpp -I/path/to/bkplift/include \
+    -L/path/to/lib -lbkplift -lm -o my_app
+```
+
+Full API reference: [docs/API.md](docs/API.md).  
+Solver integration: [docs/INTEGRATION_SOLVERS.md](docs/INTEGRATION_SOLVERS.md).  
+Runnable examples: [examples/](examples/).
+
+## Lifting variants
+
+| Label | `mode` | `use_reduction` |
+|-------|--------|-----------------|
+| DP | `BKPLIFT_MODE_DP` | `0` |
+| DL | `BKPLIFT_MODE_DL` | `0` |
+| DP_R | `BKPLIFT_MODE_DP` | `1` |
+| DL_R | `BKPLIFT_MODE_DL` | `1` |
 
 ## Project layout
 
 ```
-BKPLift/
-├── include/             # Public headers (BKPLift.h, BKPLiftSeed.h, bkplift_c.h)
-├── src/                 # Library implementation
-├── examples/            # Minimal usage examples
-├── tests/               # Unit tests
-├── docs/                # API and algorithm documentation
-├── cmake/               # CMake package config template
-└── CHANGELOG.md
+bkplift/
+├── include/BKPLift.h    # sole public header
+├── src/BKPLift.cpp      # implementation
+├── examples/            # usage examples
+├── tests/               # unit tests
+├── docs/                # API, algorithm, integration
+├── cmake/
+├── LICENSE
+└── NOTICE
 ```
 
 ## CMake options
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `BKPLIFT_BUILD_SHARED` | OFF | Build shared library |
-| `BKPLIFT_REDUCTION` | ON | Capacity reduction during DP |
-| `BKPLIFT_BUILD_EXAMPLES` | ON | Example binaries |
-| `BKPLIFT_BUILD_TESTS` | ON | `test_bkplift`, `test_seed` |
-
-## Relation to DLLifting
-
-BKPLift is derived from [DLLifting](../DLLifting): the lifting kernel and reduction logic follow the same sequential DP scheme, specialized to binary variables. DLLifting remains the general-purpose library for mixed-bounded and \(\ge\) knapsack rows.
+| `BKPLIFT_REDUCTION` | ON | Compile reduction method support |
+| `BKPLIFT_BUILD_EXAMPLES` | ON | Build `examples/` |
+| `BKPLIFT_BUILD_TESTS` | ON | Build and register tests |
+| `BKPLIFT_BUILD_SHARED` | OFF | Shared instead of static library |
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE). Algorithmic lineage is noted in [NOTICE](NOTICE).
 
 ## Citation
 
-If you use this library in research, please cite the sequential lifting paper and this repository.
+If you use BKPLift in research, please cite the associated sequential lifting paper and this repository.

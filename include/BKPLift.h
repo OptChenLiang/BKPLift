@@ -1,14 +1,6 @@
 /**
  * @file BKPLift.h
  * @brief Exact sequential coefficient lifting for 0-1 knapsack cover inequalities.
- *
- * Problem setting (publication companion to the sequential lifting paper):
- *   Knapsack row:  sum_i w_i x_i <= b,  x_i in {0,1}.
- *   Seed cover:    sum_{i in S} x_i <= |S| - 1  (coefficients 1 on S).
- *   Output cut:    sum_i alpha_i x_i <= rhs  with exact sequential lifting.
- *
- * Optional capacity reduction (compile-time BKPLIFT_REDUCTION) shrinks DP tables
- * using the residual weight bound L = sum_{i not fixed at 1} w_i.
  */
 #ifndef BKPLIFT_H
 #define BKPLIFT_H
@@ -16,6 +8,10 @@
 #include <math.h>
 #include <stddef.h>
 #include <time.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #ifndef BKPLIFT_API
 #  if defined(_WIN32) && defined(BKPLIFT_BUILD_SHARED)
@@ -29,86 +25,36 @@
 #  endif
 #endif
 
-#define BKPLIFT_EPS 1e-6
-#define BKPLIFT_INF 1e+20
-
+#define BKPLIFT_EPS        1e-6
+#define BKPLIFT_INF        1e+20
 #define BKPLIFT_OK           0
 #define BKPLIFT_ERR_ALLOC   -1
 #define BKPLIFT_ERR_ARGS    -2
 #define BKPLIFT_ERR_INFEAS  -3
+#define BKPLIFT_MODE_DP      0
+#define BKPLIFT_MODE_DL      1
+
+#define BKPLIFT_C_OK         BKPLIFT_OK
+#define BKPLIFT_C_ERR_ALLOC  BKPLIFT_ERR_ALLOC
+#define BKPLIFT_C_ERR_ARGS   BKPLIFT_ERR_ARGS
+#define BKPLIFT_C_ERR_INFEAS BKPLIFT_ERR_INFEAS
+#define BKPLIFT_C_MODE_DP    BKPLIFT_MODE_DP
+#define BKPLIFT_C_MODE_DL    BKPLIFT_MODE_DL
 
 typedef double BKPLiftCoef;
 typedef double BKPLiftWeight;
 typedef int BKPLiftCap;
 
+/** Optional workspace; may be NULL. */
 typedef struct BKPLift {
-   BKPLiftCoef*       coef;
-   BKPLiftWeight*     weight;
-   int*               is_at_ub;
-   int*               seed;
-   int                n_seed;
-   int*               lifting_order;
-   int                n_lifting_order;
-   BKPLiftCap         subcap;
-   BKPLiftCap         cap;
-   int                n;
-   double*            dp;
-   double             rhs;
-   double             tableleft;
-   int                reduction_active;
-   double             duration_sec;
+   double duration_sec;
 } BKPLift;
 
-static inline double bkplift_abs(double a) { return fabs(a); }
-
-static inline int bkplift_is_zero(double a) {
-   return bkplift_abs(a) <= BKPLIFT_EPS;
-}
-
-static inline int bkplift_is_le(double a, double b) {
-   return a <= b + BKPLIFT_EPS;
-}
-
-static inline int bkplift_is_lt(double a, double b) {
-   return a < b - BKPLIFT_EPS;
-}
-
-static inline int bkplift_is_ge(double a, double b) {
-   return a + BKPLIFT_EPS >= b;
-}
-
-static inline int bkplift_is_eq(double a, double b) {
-   return bkplift_is_zero(a - b);
-}
-
-static inline int bkplift_floor_int(double a) {
-   return (int)floor(a + BKPLIFT_EPS);
-}
-
-static inline int bkplift_ceil_int(double a) {
-   return (int)ceil(a - BKPLIFT_EPS);
-}
-
-static inline double bkplift_elapsed_sec(void) {
-   return (double)clock() / (double)CLOCKS_PER_SEC;
-}
-
 /**
- * Lift a 0-1 cover inequality with a prescribed seed set and lifting order.
+ * Lift a 0-1 cover inequality (prescribed seed and lifting order).
  *
- * @param state          Caller-owned struct; cleared on entry.
- * @param coef           Coefficients (seed values in, lifted values out).
- * @param weight         Knapsack weights w_i (non-negative).
- * @param is_at_ub       1 if variable i is fixed at 1 for down-lifting; else 0.
- * @param capacity       Knapsack rhs b.
- * @param is_subcap      1 if capacity is residual after fixing variables at 1.
- * @param seed           Indices in the seed cover (length n_seed).
- * @param n_seed         Number of seed indices (> 0).
- * @param lifting_order  Remaining variables in lifting sequence.
- * @param n_order        Length of lifting_order.
- * @param rhs            Output lifted inequality rhs.
- * @param n              Number of variables.
- * @return BKPLIFT_OK on success.
+ * @param state          Optional; receives duration_sec on output.
+ * @param use_reduction  1 = DP_R / DL_R; 0 = DP / DL.
  */
 BKPLIFT_API int bkplift_lift(
       BKPLift* state,
@@ -122,25 +68,48 @@ BKPLIFT_API int bkplift_lift(
       int* lifting_order,
       int n_order,
       double* rhs,
-      int n);
+      int n,
+      int mode,
+      int use_reduction);
 
-/**
- * End-to-end separation: build a minimal cover seed from an LP point, then lift.
- *
- * @param weight    Knapsack weights.
- * @param x         Fractional LP solution (x_i in [0,1]).
- * @param n         Number of binary variables.
- * @param capacity  Knapsack capacity b.
- * @param coef      Output lifted coefficients (zeroed then filled).
- * @param rhs       Output lifted rhs.
- * @return BKPLIFT_OK if a violated cut is produced; BKPLIFT_ERR_INFEAS if none.
- */
+/** Minimal-cover seed from LP point x, then lift. */
 BKPLIFT_API int bkplift_separate(
       const BKPLiftWeight* weight,
       const double* x,
       int n,
       BKPLiftCap capacity,
       BKPLiftCoef* coef,
-      double* rhs);
+      double* rhs,
+      int mode,
+      int use_reduction);
+
+BKPLIFT_API int bkplift_lift_cover(
+      int n,
+      double* coef,
+      const double* weight,
+      const int* is_at_ub,
+      int capacity,
+      int is_subcap,
+      int* seed,
+      int n_seed,
+      int* lifting_order,
+      int n_order,
+      double* rhs,
+      int mode,
+      int use_reduction);
+
+BKPLIFT_API int bkplift_separate_cut(
+      int n,
+      const double* weight,
+      const double* x,
+      int capacity,
+      double* coef,
+      double* rhs,
+      int mode,
+      int use_reduction);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* BKPLIFT_H */

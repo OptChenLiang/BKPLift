@@ -12,7 +12,8 @@ int main() {
    double rhs = 0.0;
    const int capacity = 8;
 
-   if (bkplift_separate(weight, x, n, capacity, coef, &rhs) != BKPLIFT_OK) {
+   if (bkplift_separate(weight, x, n, capacity, coef, &rhs,
+            BKPLIFT_MODE_DP, 1) != BKPLIFT_OK) {
       std::fprintf(stderr, "no violated cover found\n");
       return 1;
    }

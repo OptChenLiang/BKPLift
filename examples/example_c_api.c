@@ -1,4 +1,4 @@
-#include <bkplift_c.h>
+#include <BKPLift.h>
 #include <stdio.h>
 
 int main(void) {
@@ -11,7 +11,7 @@ int main(void) {
    double rhs = 0.0;
 
    if (bkplift_lift_cover(n, coef, weight, is_at_ub, 4, 0,
-            seed, 2, order, 1, &rhs) != BKPLIFT_C_OK) {
+            seed, 2, order, 1, &rhs, BKPLIFT_C_MODE_DL, 1) != BKPLIFT_C_OK) {
       fprintf(stderr, "bkplift_lift_cover failed\n");
       return 1;
    }
