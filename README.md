@@ -14,6 +14,29 @@
 - C++11 compiler (GCC, Clang, or MSVC)
 - GNU Make
 
+## Build
+
+
+| Target          | Command        | What it does                                                                                                                 |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Library only    | `make`         | Compile `src/BKPLift.cpp` and produce the shared library `libbkplift.so`. Does not build or run tests or examples.           |
+| Unit tests      | `make test`    | Build `libbkplift.so` and the `test_bkplift` binary, then run the test suite. Fails if any test fails.                       |
+| Example program | `make example` | Build `libbkplift.so` and the `example` binary (see `examples/example.cpp`). Does not run it; execute `./example` afterward. |
+
+
+Compile-time reduction support is enabled by default (`REDUCTION=1`). To disable:
+
+```bash
+make REDUCTION=0
+make test REDUCTION=0
+```
+
+Link your own program against the shared library:
+
+```bash
+g++ -O2 my_app.cpp -Iinclude -L. -lbkplift -Wl,-rpath,'$ORIGIN' -lm -o my_app
+```
+
 ## API
 
 All public symbols are declared in `include/BKPLift.h`.
@@ -84,12 +107,6 @@ int bkplift_lift(
 | DL_R  | `BKPLIFT_MODE_DL` | `1`             | Fractional (or general) weights + reduction |
 
 
-Compile-time reduction support is enabled by default (`REDUCTION=1`). To disable:
-
-```bash
-make REDUCTION=0
-```
-
 ### Example (Wang et al.)
 
 From *Efficient exact sequential lifting algorithm for binary knapsack set* (Wang, Chen, Wei, Dai). Consider the binary knapsack set
@@ -155,7 +172,7 @@ int main() {
 }
 ```
 
-Starting from \beta^3=2, up lifting x_4 and x_6 and down lifting x_5 and x_7 yields lifted coefficients \alpha_4=1, \alpha_5=1, \alpha_6=0, \alpha_7=2, and right-hand side \beta=5. The final cut is x_1+x_2+x_3+x_4+x_5+2x_7\le 5.
+Starting from \beta^3=2, up-lifting x_4 and x_6 and down-lifting x_5 and x_7 yields \alpha_4=1, \alpha_5=1, \alpha_6=0, \alpha_7=2, and \beta=5. The final cut is x_1+x_2+x_3+x_4+x_5+2x_7\le 5.
 
 To obtain the seed and lifting order automatically from an LP solution, use `bkplift_separate(weight, x, n, capacity, coef, &rhs, mode, use_reduction)` (see `examples/example.cpp`).
 
@@ -165,6 +182,7 @@ To obtain the seed and lifting order automatically from an LP solution, use `bkp
 bkplift/
 ├── include/BKPLift.h    # sole public header
 ├── src/BKPLift.cpp      # implementation
+├── libbkplift.so        # built by make (shared library)
 ├── examples/            # usage examples
 ├── tests/               # unit tests
 ├── Makefile
