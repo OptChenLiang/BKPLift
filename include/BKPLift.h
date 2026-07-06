@@ -1,6 +1,6 @@
 /**
  * @file BKPLift.h
- * @brief Exact sequential coefficient lifting for 0-1 knapsack cover inequalities.
+ * @brief Standalone C/C++ library for exact sequential lifting on binary knapsack set.
  */
 #ifndef BKPLIFT_H
 #define BKPLIFT_H
@@ -51,7 +51,7 @@ typedef struct BKPLift {
 } BKPLift;
 
 /**
- * Lift a 0-1 cover inequality (prescribed seed and lifting order).
+ * Exact sequential lifting on binary knapsack set (prescribed seed and lifting order).
  *
  * @param state          Optional; receives duration_sec on output.
  * @param use_reduction  1 = DP_R / DL_R; 0 = DP / DL.
@@ -72,7 +72,7 @@ BKPLIFT_API int bkplift_lift(
       int mode,
       int use_reduction);
 
-/** Minimal-cover seed from LP point x, then lift. */
+/** Separate on binary knapsack set: minimal-cover seed from LP point x, then lift. */
 BKPLIFT_API int bkplift_separate(
       const BKPLiftWeight* weight,
       const double* x,

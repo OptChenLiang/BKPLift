@@ -1,6 +1,6 @@
 /**
  * @file BKPLift.cpp
- * @brief 0-1 knapsack sequential lifting (DP / DL / DP_R / DL_R).
+ * @brief Exact sequential lifting on binary knapsack set (DP / DL / DP_R / DL_R).
  */
 #include <BKPLift.h>
 

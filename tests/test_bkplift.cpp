@@ -1,7 +1,5 @@
 /**
- * BKPLift validation:
- *  - integer weights: DP == DL, DP == DP_R, DL == DL_R
- *  - fractional weights / coefficients: DL validity, DL == DL_R
+ * Validation tests for exact sequential lifting on binary knapsack set.
  */
 #include <BKPLift.h>
 #include <cstdio>
@@ -67,7 +65,7 @@ static int run_lift(const char* tag, int n, double* coef, const double* weight,
    return 1;
 }
 
-/** Brute-force: cut valid for all 0-1 points feasible for knapsack. */
+/** Brute-force: lifted cut valid for all binary points feasible for the knapsack. */
 static int lifted_cut_valid(int n, const double* coef, const double* weight,
       int cap, double rhs) {
    if (n > 20)
@@ -445,7 +443,7 @@ static void test_random_separate_dl_r(int trials) {
 }
 
 int main() {
-   std::printf("======== BKPLift validation tests ========\n\n");
+   std::printf("======== BKPLift tests (binary knapsack set) ========\n\n");
 
    std::printf("--- Hand integer (DP, DL, +R) ---\n");
    test_hand_integer();

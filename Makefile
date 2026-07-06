@@ -1,4 +1,4 @@
-# BKPLift — shared library, examples, and tests (no CMake)
+# BKPLift — exact sequential lifting on binary knapsack set
 CXX = g++
 CXXFLAGS = -Wall -Wextra -O2 -std=c++11 -Iinclude -fPIC
 LDFLAGS = -shared

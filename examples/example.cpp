@@ -1,10 +1,8 @@
 /**
- * BKPLift usage example:
- *   1. bkplift_lift    — lift with a prescribed seed and lifting order
- *   2. bkplift_separate — build seed/order from a fractional LP point, then lift
+ * BKPLift — exact sequential lifting on binary knapsack set.
  *
- * Pure C callers may use bkplift_lift_cover / bkplift_separate_cut from BKPLift.h
- * with the same arguments; no separate .c example is needed.
+ *   1. bkplift_lift     — lift with a prescribed seed and lifting order
+ *   2. bkplift_separate — build seed/order from an LP point, then lift
  */
 #include <BKPLift.h>
 #include <cstdio>

@@ -1,11 +1,11 @@
 # BKPLift
 
-**BKPLift** is a standalone C/C++ library for **exact sequential lifting** on **binary knapsack** set. It implements the lifting settings **DP**, **DL**, together with a **reduction method** (**DP_R** and **DL_R**).
+**BKPLift** is a standalone C/C++ library for exact sequential lifting on binary knapsack set. It implements the lifting kernels **DP**, **DL**, and the reduction variants **DP_R** and **DL_R**.
 
 ## Scope
 
-- Binary variables, knapsack rows \sum_j a_{ij} x_j \le b_i
-- Exact sequential up/down lifting with four settings
+- Binary knapsack set \(\mathcal{X}=\{x\in\{0,1\}^n:\sum_j a_j x_j\le b\}\)
+- Exact sequential up/down lifting (DP, DL, DP_R, DL_R)
 - End-to-end separation from a fractional LP solution (`bkplift_separate`)
 - No dependency on external optimization libraries
 
@@ -55,7 +55,7 @@ typedef struct BKPLift {
 
 ### `bkplift_lift`
 
-Lift a binary cover inequality with a prescribed seed and lifting order.
+Lift on binary knapsack set with a prescribed seed and lifting order.
 
 ```c
 int bkplift_lift(
@@ -109,14 +109,14 @@ int bkplift_lift(
 
 ### Example (Wang et al.)
 
-From *Efficient exact sequential lifting algorithm for binary knapsack set* (Wang, Chen, Wei, Dai). Consider the binary knapsack set
+From *Efficient exact sequential lifting algorithm for binary knapsack set* (Wang, Chen, Wei, Dai). Consider
+\[
+\mathcal{X}=\Big\{x\in\{0,1\}^7:\;
+3x_1+4x_2+5x_3+4x_4+2x_5+3x_6+6x_7\le 18\Big\}.
+\]
+Let \(C=\{1,2,3\}\), \(N_0=\{4,6\}\), \(N_1=\{5,7\}\), and lift in the order \(\{4,5,6,7\}\). On the restricted set with \(x_4=x_6=0\), \(x_5=x_7=1\) and residual capacity \(b^3=10\), the seed inequality is \(x_1+x_2+x_3\le 2\). All weights are integers, so **DP_R** is used (`BKPLIFT_MODE_DP`, `use_reduction = 1`).
 
-\mathcal{X}=\Bigx\in0,1^7:
-3x_1+4x_2+5x_3+4x_4+2x_5+3x_6+6x_7\le 18\Big.
-
-Let C=1,2,3, N_0=4,6, N_1=5,7, and lift in the order 4,5,6,7. On the restricted set with x_4=x_6=0, x_5=x_7=1 and residual capacity b^3=10, the seed inequality is x_1+x_2+x_3\le 2. All weights are integers, so **DP_R** is used (`BKPLIFT_MODE_DP`, `use_reduction = 1`).
-
-**Input** (0-based indices in code: x_1\mapsto0,\ldots,x_7\mapsto6)
+**Input** (0-based indices in code: \(x_1\!\mapsto\!0,\ldots,x_7\!\mapsto\!6\))
 
 
 | Field           | Value                           |
@@ -125,10 +125,10 @@ Let C=1,2,3, N_0=4,6, N_1=5,7, and lift in the order 4,5,6,7. On the restricted 
 | `weight`        | `[3, 4, 5, 4, 2, 3, 6]`         |
 | `coef` (seed)   | `[1, 1, 1, 0, 0, 0, 0]`         |
 | `is_at_ub`      | `[0, 0, 0, 0, 1, 0, 1]`         |
-| `capacity`      | `10` (b^3)                      |
+| `capacity`      | `10` (\(b^3\))                  |
 | `is_subcap`     | `1`                             |
-| `seed`          | `[0, 1, 2]` (x_1,x_2,x_3)       |
-| `lifting_order` | `[3, 4, 5, 6]` (x_4,\ldots,x_7) |
+| `seed`          | `[0, 1, 2]` (\(x_1,x_2,x_3\))       |
+| `lifting_order` | `[3, 4, 5, 6]` (\(x_4,\ldots,x_7\)) |
 | `mode`          | `BKPLIFT_MODE_DP`               |
 | `use_reduction` | `1` (DP_R)                      |
 
@@ -143,7 +143,7 @@ Let C=1,2,3, N_0=4,6, N_1=5,7, and lift in the order 4,5,6,7. On the restricted 
 | Return          | `BKPLIFT_OK`            |
 
 
-Sequential lifting coefficients on x_4,x_5,x_6,x_7: 1,1,0,2.
+Sequential lifting coefficients on \(\{x_4,x_5,x_6,x_7\}\): \(1,\,1,\,0,\,2\).
 
 ```cpp
 #include <BKPLift.h>
@@ -172,7 +172,7 @@ int main() {
 }
 ```
 
-Starting from \beta^3=2, up-lifting x_4 and x_6 and down-lifting x_5 and x_7 yields \alpha_4=1, \alpha_5=1, \alpha_6=0, \alpha_7=2, and \beta=5. The final cut is x_1+x_2+x_3+x_4+x_5+2x_7\le 5.
+Starting from \(\beta^3=2\), up-lifting \(x_4\) and \(x_6\) and down-lifting \(x_5\) and \(x_7\) yields \(\alpha_4=1\), \(\alpha_5=1\), \(\alpha_6=0\), \(\alpha_7=2\), and \(\beta=5\). The final cut is \(x_1+x_2+x_3+x_4+x_5+2x_7\le 5\).
 
 To obtain the seed and lifting order automatically from an LP solution, use `bkplift_separate(weight, x, n, capacity, coef, &rhs, mode, use_reduction)` (see `examples/example.cpp`).
 
@@ -180,8 +180,8 @@ To obtain the seed and lifting order automatically from an LP solution, use `bkp
 
 ```
 bkplift/
-├── include/BKPLift.h    # sole public header
-├── src/BKPLift.cpp      # implementation
+├── include/BKPLift.h    # public header (binary knapsack set lifting)
+├── src/BKPLift.cpp      # exact sequential lifting implementation
 ├── libbkplift.so        # built by make (shared library)
 ├── examples/            # usage examples
 ├── tests/               # unit tests
