@@ -19,22 +19,22 @@ static void print_cut(int n, const double* coef, double rhs) {
 }
 
 static int demo_lift(void) {
-   const int n = 4;
-   double coef[] = {1.0, 1.0, 0.0, 0.0};
-   double weight[] = {5.0, 4.0, 3.0, 2.0};
-   int is_at_ub[] = {0, 0, 0, 0};
+   const int n = 3;
+   double coef[] = {1.0, 1.0, 0.0};
+   double weight[] = {2.5, 3.5, 4.0};
+   int is_at_ub[] = {0, 0, 0};
    int seed[] = {0, 1};
-   int order[] = {2, 3};
+   int order[] = {2};
    double rhs = 0.0;
 
    BKPLift state;
-   if (bkplift_lift(&state, coef, weight, is_at_ub, 8, 0,
-            seed, 2, order, 2, &rhs, n, BKPLIFT_MODE_DP, 1) != BKPLIFT_OK) {
+   if (bkplift_lift(&state, coef, weight, is_at_ub, 5, 0,
+            seed, 2, order, 1, &rhs, n, BKPLIFT_MODE_DL, 1) != BKPLIFT_OK) {
       std::fprintf(stderr, "bkplift_lift failed\n");
       return 1;
    }
 
-   std::printf("bkplift_lift (DP_R):\n");
+   std::printf("bkplift_lift (DL_R, fractional weights):\n");
    print_cut(n, coef, rhs);
    std::printf("  (%.4f s)\n", state.duration_sec);
    return 0;
@@ -48,7 +48,7 @@ static int demo_separate(void) {
    double rhs = 0.0;
 
    if (bkplift_separate(weight, x, n, 8, coef, &rhs,
-            BKPLIFT_MODE_DP, 1) != BKPLIFT_OK) {
+            BKPLIFT_MODE_DL, 1) != BKPLIFT_OK) {
       std::fprintf(stderr, "bkplift_separate failed\n");
       return 1;
    }

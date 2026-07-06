@@ -69,19 +69,19 @@ int bkplift_lift(
 | `n_order`       | in        | Length of `lifting_order`.                                                                     |
 | `rhs`           | out       | Lifted right-hand side.                                                                        |
 | `n`             | in        | Number of variables.                                                                           |
-| `mode`          | in        | `BKPLIFT_MODE_DP` (0) or `BKPLIFT_MODE_DL` (1).                                                |
+| `mode`          | in        | `BKPLIFT_MODE_DP` (0) or `BKPLIFT_MODE_DL` (1). Use **DL** when any `weight[j]` is non-integer; DP uses `floor(weight)` and is exact only for integer weights. |
 | `use_reduction` | in        | `1` enables DP_R / DL_R; `0` uses DP / DL.                                                     |
 
 
 ### Lifting variants
 
 
-| Label | `mode`            | `use_reduction` |
-| ----- | ----------------- | --------------- |
-| DP    | `BKPLIFT_MODE_DP` | `0`             |
-| DL    | `BKPLIFT_MODE_DL` | `0`             |
-| DP_R  | `BKPLIFT_MODE_DP` | `1`             |
-| DL_R  | `BKPLIFT_MODE_DL` | `1`             |
+| Label | `mode`            | `use_reduction` | When to use |
+| ----- | ----------------- | --------------- | ----------- |
+| DP    | `BKPLIFT_MODE_DP` | `0`             | Integer weights only |
+| DL    | `BKPLIFT_MODE_DL` | `0`             | General weights (including fractional) |
+| DP_R  | `BKPLIFT_MODE_DP` | `1`             | Integer weights + reduction |
+| DL_R  | `BKPLIFT_MODE_DL` | `1`             | Fractional (or general) weights + reduction |
 
 
 Compile-time reduction support is enabled by default (`REDUCTION=1`). To disable:
@@ -90,26 +90,27 @@ Compile-time reduction support is enabled by default (`REDUCTION=1`). To disable
 make REDUCTION=0
 ```
 
-### Example (fractional knapsack cover)
+### Example (fractional weights)
 
-Knapsack \sum_j a_j x_j \le b with weights a = (5,4,3,2), capacity b = 8.  
-A fractional LP point x = (0.6,0.5,0.4,0) violates the unit cover on variables 0,1. Lift with seed 0,1 and order 2,3:
+Knapsack \sum_j a_j x_j \le b with **fractional** weights a = (2.5, 3.5, 4.0) and capacity b = 5.  
+Variables {0,1} form a minimal cover. Lift variable 2 with seed {0,1} and order {2}.  
+Use **DL_R** (`BKPLIFT_MODE_DL`, `use_reduction = 1`). **Do not use DP** on this row — DP discretizes weights to integers and is not valid for fractional knapsack coefficients.
 
 **Input**
 
 
 | Field           | Value             |
 | --------------- | ----------------- |
-| `n`             | 4                 |
-| `weight`        | `[5, 4, 3, 2]`    |
-| `coef` (seed)   | `[1, 1, 0, 0]`    |
-| `is_at_ub`      | `[0, 0, 0, 0]`    |
-| `capacity`      | `8`               |
+| `n`             | 3                 |
+| `weight`        | `[2.5, 3.5, 4.0]` |
+| `coef` (seed)   | `[1, 1, 0]`       |
+| `is_at_ub`      | `[0, 0, 0]`       |
+| `capacity`      | `5`               |
 | `is_subcap`     | `0`               |
 | `seed`          | `[0, 1]`          |
-| `lifting_order` | `[2, 3]`          |
-| `mode`          | `BKPLIFT_MODE_DP` |
-| `use_reduction` | `1` (DP_R)        |
+| `lifting_order` | `[2]`             |
+| `mode`          | `BKPLIFT_MODE_DL` |
+| `use_reduction` | `1` (DL_R)        |
 
 
 **Output**
@@ -117,32 +118,32 @@ A fractional LP point x = (0.6,0.5,0.4,0) violates the unit cover on variables 0
 
 | Field           | Value          |
 | --------------- | -------------- |
-| `coef` (lifted) | `[1, 1, 0, 0]` |
-| `rhs`           | `1`            |
+| `coef` (lifted) | `[1, 1, 2]`    |
+| `rhs`           | `2`            |
 | Return          | `BKPLIFT_OK`   |
 
 
-The lifted cut x_0 + x_1 \le 1 is violated at x: 0.6 + 0.5 - 1 = 0.1.
+Lifted inequality: x_0 + x_1 + 2 x_2 \le 2.
 
 ```cpp
 #include <BKPLift.h>
 #include <cstdio>
 
 int main() {
-   const int n = 4;
-   double coef[] = {1.0, 1.0, 0.0, 0.0};
-   double weight[] = {5.0, 4.0, 3.0, 2.0};
-   int is_at_ub[] = {0, 0, 0, 0};
+   const int n = 3;
+   double coef[] = {1.0, 1.0, 0.0};
+   double weight[] = {2.5, 3.5, 4.0};
+   int is_at_ub[] = {0, 0, 0};
    int seed[] = {0, 1};
-   int order[] = {2, 3};
+   int order[] = {2};
    double rhs = 0.0;
 
    BKPLift state;
-   if (bkplift_lift(&state, coef, weight, is_at_ub, 8, 0,
-            seed, 2, order, 2, &rhs, n, BKPLIFT_MODE_DP, 1) != BKPLIFT_OK)
+   if (bkplift_lift(&state, coef, weight, is_at_ub, 5, 0,
+            seed, 2, order, 1, &rhs, n, BKPLIFT_MODE_DL, 1) != BKPLIFT_OK)
       return 1;
 
-   std::printf("x_0 + x_1 <= %.4f  (%.4f s)\n", rhs, state.duration_sec);
+   std::printf("x_0 + x_1 + 2*x_2 <= %.4f  (%.4f s)\n", rhs, state.duration_sec);
    return 0;
 }
 ```
