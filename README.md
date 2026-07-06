@@ -90,69 +90,72 @@ Compile-time reduction support is enabled by default (`REDUCTION=1`). To disable
 make REDUCTION=0
 ```
 
-### Example (fractional weights)
+### Example (Wang et al.)
 
-Knapsack \sum_j a_j x_j \le b with **fractional** weights a = (2.5, 3.5, 4.0) and capacity b = 5.  
-Variables {0,1} form a minimal cover. Lift variable 2 with seed {0,1} and order {2}.  
-Use **DL_R** (`BKPLIFT_MODE_DL`, `use_reduction = 1`). **Do not use DP** on this row — DP discretizes weights to integers and is not valid for fractional knapsack coefficients.
+From *Efficient exact sequential lifting algorithm for binary knapsack set* (Wang, Chen, Wei, Dai). Consider the binary knapsack set
 
-**Input**
+\mathcal{X}=\Bigx\in0,1^7:
+3x_1+4x_2+5x_3+4x_4+2x_5+3x_6+6x_7\le 18\Big.
+
+Let C=1,2,3, N_0=4,6, N_1=5,7, and lift in the order 4,5,6,7. On the restricted set with x_4=x_6=0, x_5=x_7=1 and residual capacity b^3=10, the seed inequality is x_1+x_2+x_3\le 2. All weights are integers, so **DP_R** is used (`BKPLIFT_MODE_DP`, `use_reduction = 1`).
+
+**Input** (0-based indices in code: x_1\mapsto0,\ldots,x_7\mapsto6)
 
 
-| Field           | Value             |
-| --------------- | ----------------- |
-| `n`             | 3                 |
-| `weight`        | `[2.5, 3.5, 4.0]` |
-| `coef` (seed)   | `[1, 1, 0]`       |
-| `is_at_ub`      | `[0, 0, 0]`       |
-| `capacity`      | `5`               |
-| `is_subcap`     | `0`               |
-| `seed`          | `[0, 1]`          |
-| `lifting_order` | `[2]`             |
-| `mode`          | `BKPLIFT_MODE_DL` |
-| `use_reduction` | `1` (DL_R)        |
+| Field           | Value                           |
+| --------------- | ------------------------------- |
+| `n`             | 7                               |
+| `weight`        | `[3, 4, 5, 4, 2, 3, 6]`         |
+| `coef` (seed)   | `[1, 1, 1, 0, 0, 0, 0]`         |
+| `is_at_ub`      | `[0, 0, 0, 0, 1, 0, 1]`         |
+| `capacity`      | `10` (b^3)                      |
+| `is_subcap`     | `1`                             |
+| `seed`          | `[0, 1, 2]` (x_1,x_2,x_3)       |
+| `lifting_order` | `[3, 4, 5, 6]` (x_4,\ldots,x_7) |
+| `mode`          | `BKPLIFT_MODE_DP`               |
+| `use_reduction` | `1` (DP_R)                      |
 
 
 **Output**
 
 
-| Field           | Value        |
-| --------------- | ------------ |
-| `coef` (lifted) | `[1, 1, 2]`  |
-| `rhs`           | `2`          |
-| Return          | `BKPLIFT_OK` |
+| Field           | Value                   |
+| --------------- | ----------------------- |
+| `coef` (lifted) | `[1, 1, 1, 1, 1, 0, 2]` |
+| `rhs`           | `5`                     |
+| Return          | `BKPLIFT_OK`            |
 
 
-Lifted inequality: x_0 + x_1 + 2 x_2 \le 2.
+Sequential lifting coefficients on x_4,x_5,x_6,x_7: 1,1,0,2.
 
 ```cpp
 #include <BKPLift.h>
 #include <cstdio>
 
 int main() {
-   const int n = 3;
-   double coef[] = {1.0, 1.0, 0.0};
-   double weight[] = {2.5, 3.5, 4.0};
-   int is_at_ub[] = {0, 0, 0};
-   int seed[] = {0, 1};
-   int order[] = {2};
+   const int n = 7;
+   double coef[] = {1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0};
+   double weight[] = {3.0, 4.0, 5.0, 4.0, 2.0, 3.0, 6.0};
+   int is_at_ub[] = {0, 0, 0, 0, 1, 0, 1};  /* N_1 = {x5, x7}: down-lift */
+   int seed[] = {0, 1, 2};                   /* C = {x1, x2, x3} */
+   int order[] = {3, 4, 5, 6};               /* lift x4, x5, x6, x7 */
    double rhs = 0.0;
 
    BKPLift state;
-   if (bkplift_lift(&state, coef, weight, is_at_ub, 5, 0,
-            seed, 2, order, 1, &rhs, n, BKPLIFT_MODE_DL, 1) != BKPLIFT_OK)
+   if (bkplift_lift(&state, coef, weight, is_at_ub, 10, 1,
+            seed, 3, order, 4, &rhs, n, BKPLIFT_MODE_DP, 1) != BKPLIFT_OK)
       return 1;
 
    for (int i = 0; i < n; i++) {
       if (coef[i] > BKPLIFT_EPS)
-         std::printf("%.4f*x_%d + ", coef[i], i);
+         std::printf("%.4f*x_%d + ", coef[i], i + 1);
    }
    std::printf("<= %.4f  (%.4f s)\n", rhs, state.duration_sec);
    return 0;
 }
 ```
 
-The instance starts from the unit cover x_0 + x_1 \le 1 on the minimal cover. Variable x_2 is up-lifted in the prescribed order. The call writes the lifted coefficients into `coef[]` and the right-hand side into `rhs`—here \alpha_2 = 2 and \beta = 2, giving x_0 + x_1 + 2 x_2 \le 2. The program prints that inequality from the returned arrays.
+Starting from \beta^3=2, up lifting x_4 and x_6 and down lifting x_5 and x_7 yields lifted coefficients \alpha_4=1, \alpha_5=1, \alpha_6=0, \alpha_7=2, and right-hand side \beta=5. The final cut is x_1+x_2+x_3+x_4+x_5+2x_7\le 5.
 
 To obtain the seed and lifting order automatically from an LP solution, use `bkplift_separate(weight, x, n, capacity, coef, &rhs, mode, use_reduction)` (see `examples/example.cpp`).
 
@@ -174,4 +177,4 @@ MIT License — see [LICENSE](LICENSE).
 
 ## Citation
 
-If you use BKPLift in research, please cite the associated sequential lifting paper and this repository.
+If you use BKPLift in research, please cite Wang, Chen, Wei, and Dai, *Efficient exact sequential lifting algorithm for binary knapsack set*, and this repository.
