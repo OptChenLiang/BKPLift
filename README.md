@@ -55,32 +55,32 @@ int bkplift_lift(
 **Return value:** `BKPLIFT_OK` (0) on success; negative error code otherwise.
 
 
-| Argument        | Direction | Meaning                                                                                        |
-| --------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `state`         | in/out    | Optional workspace; `duration_sec` is filled on success. Pass `NULL` to skip.                  |
-| `coef`          | in/out    | On input, seed coefficients (1 on cover members, 0 elsewhere). On output, lifted coefficients. |
-| `weight`        | in        | Knapsack weights a_j (length `n`).                                                             |
-| `is_at_ub`      | in        | Per variable: `0` = up-lift, `1` = down-lift.                                                  |
-| `capacity`      | in        | Knapsack capacity b.                                                                           |
-| `is_subcap`     | in        | `1` if `capacity` is a residual subcapacity after fixing part of the cover.                    |
-| `seed`          | in        | Indices of seed (cover) variables, in seed order.                                              |
-| `n_seed`        | in        | Length of `seed`.                                                                              |
-| `lifting_order` | in        | Indices of non-seed variables in the order they are lifted.                                    |
-| `n_order`       | in        | Length of `lifting_order`.                                                                     |
-| `rhs`           | out       | Lifted right-hand side.                                                                        |
-| `n`             | in        | Number of variables.                                                                           |
+| Argument        | Direction | Meaning                                                                                                                                                        |
+| --------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state`         | in/out    | Optional workspace; `duration_sec` is filled on success. Pass `NULL` to skip.                                                                                  |
+| `coef`          | in/out    | On input, seed coefficients (1 on cover members, 0 elsewhere). On output, lifted coefficients.                                                                 |
+| `weight`        | in        | Knapsack weights a_j (length `n`).                                                                                                                             |
+| `is_at_ub`      | in        | Per variable: `0` = up-lift, `1` = down-lift.                                                                                                                  |
+| `capacity`      | in        | Knapsack capacity b.                                                                                                                                           |
+| `is_subcap`     | in        | `1` if `capacity` is a residual subcapacity after fixing part of the cover.                                                                                    |
+| `seed`          | in        | Indices of seed (cover) variables, in seed order.                                                                                                              |
+| `n_seed`        | in        | Length of `seed`.                                                                                                                                              |
+| `lifting_order` | in        | Indices of non-seed variables in the order they are lifted.                                                                                                    |
+| `n_order`       | in        | Length of `lifting_order`.                                                                                                                                     |
+| `rhs`           | out       | Lifted right-hand side.                                                                                                                                        |
+| `n`             | in        | Number of variables.                                                                                                                                           |
 | `mode`          | in        | `BKPLIFT_MODE_DP` (0) or `BKPLIFT_MODE_DL` (1). Use **DL** when any `weight[j]` is non-integer; DP uses `floor(weight)` and is exact only for integer weights. |
-| `use_reduction` | in        | `1` enables DP_R / DL_R; `0` uses DP / DL.                                                     |
+| `use_reduction` | in        | `1` enables DP_R / DL_R; `0` uses DP / DL.                                                                                                                     |
 
 
 ### Lifting variants
 
 
-| Label | `mode`            | `use_reduction` | When to use |
-| ----- | ----------------- | --------------- | ----------- |
-| DP    | `BKPLIFT_MODE_DP` | `0`             | Integer weights only |
-| DL    | `BKPLIFT_MODE_DL` | `0`             | General weights (including fractional) |
-| DP_R  | `BKPLIFT_MODE_DP` | `1`             | Integer weights + reduction |
+| Label | `mode`            | `use_reduction` | When to use                                 |
+| ----- | ----------------- | --------------- | ------------------------------------------- |
+| DP    | `BKPLIFT_MODE_DP` | `0`             | Integer weights only                        |
+| DL    | `BKPLIFT_MODE_DL` | `0`             | General weights (including fractional)      |
+| DP_R  | `BKPLIFT_MODE_DP` | `1`             | Integer weights + reduction                 |
 | DL_R  | `BKPLIFT_MODE_DL` | `1`             | Fractional (or general) weights + reduction |
 
 
@@ -116,11 +116,11 @@ Use **DL_R** (`BKPLIFT_MODE_DL`, `use_reduction = 1`). **Do not use DP** on this
 **Output**
 
 
-| Field           | Value          |
-| --------------- | -------------- |
-| `coef` (lifted) | `[1, 1, 2]`    |
-| `rhs`           | `2`            |
-| Return          | `BKPLIFT_OK`   |
+| Field           | Value        |
+| --------------- | ------------ |
+| `coef` (lifted) | `[1, 1, 2]`  |
+| `rhs`           | `2`          |
+| Return          | `BKPLIFT_OK` |
 
 
 Lifted inequality: x_0 + x_1 + 2 x_2 \le 2.
@@ -143,10 +143,16 @@ int main() {
             seed, 2, order, 1, &rhs, n, BKPLIFT_MODE_DL, 1) != BKPLIFT_OK)
       return 1;
 
-   std::printf("x_0 + x_1 + 2*x_2 <= %.4f  (%.4f s)\n", rhs, state.duration_sec);
+   for (int i = 0; i < n; i++) {
+      if (coef[i] > BKPLIFT_EPS)
+         std::printf("%.4f*x_%d + ", coef[i], i);
+   }
+   std::printf("<= %.4f  (%.4f s)\n", rhs, state.duration_sec);
    return 0;
 }
 ```
+
+The instance starts from the unit cover x_0 + x_1 \le 1 on the minimal cover. Variable x_2 is up-lifted in the prescribed order. The call writes the lifted coefficients into `coef[]` and the right-hand side into `rhs`—here \alpha_2 = 2 and \beta = 2, giving x_0 + x_1 + 2 x_2 \le 2. The program prints that inequality from the returned arrays.
 
 To obtain the seed and lifting order automatically from an LP solution, use `bkplift_separate(weight, x, n, capacity, coef, &rhs, mode, use_reduction)` (see `examples/example.cpp`).
 
