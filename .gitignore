@@ -4,6 +4,4 @@ build/
 *.so
 *.dylib
 test_bkplift
-example_basic
-example_separate
-example_c_api
+example
