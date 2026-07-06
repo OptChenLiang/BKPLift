@@ -1,6 +1,6 @@
 # BKPLift
 
-**BKPLift** is a standalone C/C++ library for **exact sequential coefficient lifting** on **binary knapsack** cover inequalities. It implements the lifting settings **DP**, **DL**, together with a **reduction method** (**DP_R** and **DL_R**).
+**BKPLift** is a standalone C/C++ library for **exact sequential lifting** on **binary knapsack** set. It implements the lifting settings **DP**, **DL**, together with a **reduction method** (**DP_R** and **DL_R**).
 
 ## Scope
 
